@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-label="A quiet woodland at dusk">
+<defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#152c27"/><stop offset=".48" stop-color="#263d32"/><stop offset="1" stop-color="#101c17"/></linearGradient>
+  <radialGradient id="glow"><stop stop-color="#e8c58b" stop-opacity=".48"/><stop offset="1" stop-color="#e8c58b" stop-opacity="0"/></radialGradient>
+  <linearGradient id="trunk" x2="1"><stop stop-color="#15251d"/><stop offset=".55" stop-color="#384b38"/><stop offset="1" stop-color="#17271e"/></linearGradient>
+  <linearGradient id="leaf" x2="0" y2="1"><stop stop-color="#75845c"/><stop offset="1" stop-color="#263d2d"/></linearGradient>
+  <linearGradient id="mist" x2="0" y2="1"><stop stop-color="#d2d5b9" stop-opacity="0"/><stop offset=".5" stop-color="#c2cdb7" stop-opacity=".19"/><stop offset="1" stop-color="#c2cdb7" stop-opacity="0"/></linearGradient>
+  <filter id="soft"><feGaussianBlur stdDeviation="24"/></filter>
+</defs>
+<rect width="1600" height="900" fill="url(#sky)"/>
+<circle cx="1220" cy="180" r="340" fill="url(#glow)"/>
+<path d="M0 470 Q260 320 510 460 T1030 420 T1600 440 V900 H0Z" fill="#1c3329" opacity=".8"/>
+<path d="M0 560 Q280 430 560 545 T1110 520 T1600 560 V900 H0Z" fill="#172c22"/>
+<path d="M0 680 Q330 570 700 675 T1330 630 T1600 680 V900 H0Z" fill="#101e17"/>
+<g opacity=".48" fill="#0d1b15">
+  <path d="M90 680 115 390 140 680Z"/><path d="M60 490 Q110 350 165 490 Q112 450 60 490Z"/>
+  <path d="M220 700 250 300 280 700Z"/><path d="M185 440 Q250 250 315 440 Q250 390 185 440Z"/>
+  <path d="M420 680 450 360 480 680Z"/><path d="M390 485 Q450 310 515 485 Q450 430 390 485Z"/>
+  <path d="M1110 690 1140 310 1170 690Z"/><path d="M1070 450 Q1140 250 1210 450 Q1140 390 1070 450Z"/>
+  <path d="M1330 710 1365 360 1400 710Z"/><path d="M1290 500 Q1365 290 1440 500 Q1365 430 1290 500Z"/>
+  <path d="M1490 710 1515 420 1540 710Z"/><path d="M1460 530 Q1515 365 1570 530 Q1515 475 1460 530Z"/>
+</g>
+<g fill="url(#trunk)" opacity=".9">
+  <path d="M160 900 Q182 660 175 360 Q190 265 208 360 Q202 660 232 900Z"/>
+  <path d="M1340 900 Q1360 650 1340 300 Q1360 210 1385 300 Q1375 660 1415 900Z"/>
+  <path d="M1460 900 Q1475 690 1465 460 L1495 460 Q1490 700 1525 900Z"/>
+</g>
+<g fill="none" stroke="#6f805a" stroke-linecap="round" opacity=".42">
+  <path d="M190 470 Q340 280 520 250 M200 530 Q390 370 610 385 M1360 410 Q1190 245 1020 230 M1380 510 Q1220 380 1050 400" stroke-width="20"/>
+  <path d="M190 470 Q340 280 520 250 M200 530 Q390 370 610 385 M1360 410 Q1190 245 1020 230 M1380 510 Q1220 380 1050 400" stroke="#b0a078" stroke-width="2"/>
+</g>
+<g fill="url(#leaf)" opacity=".88">
+  <ellipse cx="250" cy="270" rx="180" ry="95" transform="rotate(-24 250 270)"/>
+  <ellipse cx="455" cy="245" rx="210" ry="100" transform="rotate(14 455 245)"/>
+  <ellipse cx="1310" cy="260" rx="220" ry="110" transform="rotate(22 1310 260)"/>
+  <ellipse cx="1510" cy="340" rx="170" ry="100" transform="rotate(-15 1510 340)"/>
+  <ellipse cx="1050" cy="210" rx="190" ry="92" transform="rotate(-8 1050 210)"/>
+</g>
+<g fill="#b48c55" opacity=".35">
+  <ellipse cx="360" cy="280" rx="50" ry="18" transform="rotate(20 360 280)"/>
+  <ellipse cx="500" cy="220" rx="35" ry="14" transform="rotate(-18 500 220)"/>
+  <ellipse cx="1270" cy="300" rx="48" ry="16" transform="rotate(12 1270 300)"/>
+  <ellipse cx="1440" cy="260" rx="34" ry="13" transform="rotate(-25 1440 260)"/>
+</g>
+<rect y="520" width="1600" height="260" fill="url(#mist)" filter="url(#soft)"/>
+<g fill="#e9d49d" opacity=".7">
+  <circle cx="270" cy="610" r="2.5"/><circle cx="480" cy="560" r="2"/><circle cx="920" cy="635" r="2.2"/>
+  <circle cx="1120" cy="580" r="2.8"/><circle cx="1430" cy="640" r="2"/>
+</g>
+</svg>

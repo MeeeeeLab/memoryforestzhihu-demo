@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 328">
+<defs>
+ <linearGradient id="sky" y2="1"><stop stop-color="#394d43"/><stop offset=".65" stop-color="#b88b59"/><stop offset="1" stop-color="#e2b879"/></linearGradient>
+ <linearGradient id="field" y2="1"><stop stop-color="#b28a4d"/><stop offset="1" stop-color="#4a4a2d"/></linearGradient>
+</defs>
+<rect width="600" height="328" fill="url(#sky)"/>
+<circle cx="300" cy="126" r="56" fill="#f0d29a" opacity=".7"/>
+<path d="M0 185 Q150 152 300 184 T600 174 V328 H0Z" fill="#4a5a3b"/>
+<path d="M0 226 Q130 190 270 225 T600 212 V328 H0Z" fill="url(#field)"/>
+<path d="M-20 328 Q115 228 270 222 Q150 264 75 328 M160 328 Q260 240 390 222 Q300 265 250 328 M370 328 Q450 252 620 232 Q525 275 480 328" fill="none" stroke="#d6b16d" stroke-width="8" opacity=".75"/>
+<path d="M0 280 Q150 245 310 268 T600 260" fill="none" stroke="#e2c486" stroke-width="2" opacity=".45"/>
+<g fill="#24372a"><path d="M58 205 78 104 98 205Z"/><path d="M40 139 Q78 73 116 139Z"/><path d="M500 207 520 100 540 207Z"/><path d="M478 140 Q520 65 562 140Z"/></g>
+<g stroke="#e4c17c" stroke-width="3" stroke-linecap="round" opacity=".75">
+ <path d="M120 237 l-8 -28 m8 28 9 -30 M180 228 l-5 -25 m5 25 9 -26 M420 229 l-6 -29 m6 29 10 -30 M470 230 l-3 -25 m3 25 9 -24"/>
+</g>
+<g fill="#f4d99b" opacity=".6"><circle cx="195" cy="93" r="2"/><circle cx="420" cy="111" r="2"/><circle cx="360" cy="70" r="2.5"/></g>
+</svg>

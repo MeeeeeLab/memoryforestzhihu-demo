@@ -74,4 +74,4 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the request and storage flow, and [TH
 
 ## License
 
-No project-wide license is granted for the application source in this repository. Unless a file states otherwise, all rights are reserved; public visibility does not by itself grant permission to reuse or redistribute the project code. The bundled LXGW WenKai Lite font is distributed under the SIL Open Font License 1.1; see its accompanying license and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+No project-wide license is granted for the application source or original illustrations in this repository. Unless a file states otherwise, all rights are reserved; public visibility does not by itself grant permission to reuse or redistribute the project code.

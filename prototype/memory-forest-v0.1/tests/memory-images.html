@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>图片持久化与编辑测试</title>
+</head>
+<body>
+  <h1>图片持久化与编辑测试</h1>
+  <p id="summary">运行中……</p>
+  <ol id="results"></ol>
+  <section id="picker" hidden>
+    <input type="file" accept="image/png" multiple>
+    <div data-image-gallery></div>
+    <button type="button" data-image-clear>清空</button>
+    <p role="status"></p>
+  </section>
+  <script type="module">
+    import {
+      deleteTree, getDraft, getPersonalStory, getTree, imageLimits, saveDraft,
+      saveTree, updateStory,
+    } from "../src/scripts/tree-store.js";
+    import { bindImagePicker, closeImageViewer, openImageViewer, prepareImage } from "../src/scripts/memory-image.js";
+
+    const prefix = "image-test-" + Date.now() + "-";
+    const results = document.getElementById("results");
+    const summary = document.getElementById("summary");
+    let passed = 0;
+    let failed = 0;
+    let skipped = 0;
+
+    function assert(condition, message) {
+      if (!condition) throw new Error(message);
+    }
+
+    async function test(name, run) {
+      const item = document.createElement("li");
+      try {
+        await run();
+        item.textContent = "PASS " + name;
+        passed += 1;
+      } catch (error) {
+        item.textContent = "FAIL " + name + " — " + (error?.message ?? error);
+        failed += 1;
+      }
+      results.append(item);
+    }
+
+    function blob(label, size = 32) {
+      return new Blob([label.repeat(size)], { type: "image/png" });
+    }
+
+    async function textOf(value) {
+      return value instanceof Blob ? value.text() : Promise.resolve("");
+    }
+
+    function rawOpen() {
+      return new Promise((resolve, reject) => {
+        const opening = indexedDB.open("memory-forest-demo", 3);
+        opening.onerror = () => reject(opening.error);
+        opening.onsuccess = () => resolve(opening.result);
+      });
+    }
+
+    function rawPut(record) {
+      return rawOpen().then(database => new Promise((resolve, reject) => {
+        const transaction = database.transaction("trees", "readwrite");
+        transaction.objectStore("trees").put(record);
+        transaction.oncomplete = () => { database.close(); resolve(); };
+        transaction.onerror = () => { database.close(); reject(transaction.error); };
+      }));
+    }
+
+    async function canStoreBlob() {
+      return new Promise(resolve => {
+        const name = "blob-probe-" + Date.now();
+        const opening = indexedDB.open(name, 1);
+        opening.onupgradeneeded = () => opening.result.createObjectStore("probe", { keyPath: "id" });
+        opening.onerror = () => resolve(false);
+        opening.onsuccess = () => {
+          const database = opening.result;
+          const transaction = database.transaction("probe", "readwrite");
+          transaction.objectStore("probe").put({ id: "a", value: new Blob(["x"]) });
+          transaction.oncomplete = () => { database.close(); indexedDB.deleteDatabase(name); resolve(true); };
+          transaction.onerror = () => { database.close(); indexedDB.deleteDatabase(name); resolve(false); };
+        };
+      });
+    }
+
+    function rawTree(id) {
+      return rawOpen().then(database => new Promise((resolve, reject) => {
+        const request = database.transaction("trees", "readonly").objectStore("trees").get(id);
+        request.onsuccess = () => { database.close(); resolve(request.result); };
+        request.onerror = () => { database.close(); reject(request.error); };
+      }));
+    }
+
+    function rawDraft(key) {
+      return rawOpen().then(database => new Promise((resolve, reject) => {
+        const request = database.transaction("drafts", "readonly").objectStore("drafts").get(key);
+        request.onsuccess = () => { database.close(); resolve(request.result); };
+        request.onerror = () => { database.close(); reject(request.error); };
+      }));
+    }
+
+    function base() {
+      return {
+        title: "海边的下午", content: "风把沙子吹到脚边。", occurredAt: "2019-06-01",
+        position: { x: 180, y: 600 }, appearanceSeed: 123, isPrivate: true,
+      };
+    }
+
+    const first = prefix + "first";
+    const second = prefix + "legacy";
+    const large = prefix + "large";
+
+    try {
+      await test("多张真实 Blob 原子保存、按序读取、刷新后仍可读", async () => {
+        const images = [blob("AAA"), blob("BBB"), blob("CCC")];
+        const saved = await saveTree({ ...base(), id: first, images });
+        assert(saved.images.length === 3, "保存时未返回三张照片");
+        const stored = await getTree(first);
+        assert(stored.images.length === 3, "IndexedDB 中不是三张照片");
+        assert(Array.isArray(stored.images) && stored.images.every(entry => entry.blob instanceof Blob), "未保存真实 Blob");
+        assert(stored.image === undefined, "不应保留旧单图字段");
+        assert(await textOf(stored.images[0].blob) === "AAA".repeat(32), "第一张内容错误");
+        assert(await textOf(stored.images[2].blob) === "CCC".repeat(32), "第三张内容错误");
+        const story = await getPersonalStory(first);
+        assert(story.images.length === 3 && story.images[1].blob instanceof Blob, "故事视图未返回三张照片");
+        assert(story.createdAt === stored.createdAt, "首次种树时间被改变");
+      });
+
+      await test("草稿保存真实图片 Blob 并可与文字一起恢复", async () => {
+        const images = [blob("DDD"), blob("EEE")];
+        await saveDraft({ treeId: first + "-draft", title: "草稿", content: "正文", occurredAt: "2020-01-02",
+          images, imageKey: "draft-images", appearanceSeed: 7 }, { imagesChanged: true });
+        const draft = await getDraft();
+        assert(draft.images.length === 2 && draft.images[0].blob instanceof Blob, "草稿未保存图片 Blob");
+        assert(await textOf(draft.images[1].blob) === "EEE".repeat(32), "草稿图片内容错误");
+        assert(draft.title === "草稿" && draft.content === "正文", "草稿文字丢失");
+      });
+
+      await test("只改标题 / 只改正文 / 修改日期，图片保持不变", async () => {
+        const before = await getTree(first);
+        await updateStory(first, { title: "新的标题" });
+        let after = await getTree(first);
+        assert(after.title === "新的标题" && after.content === before.content, "只改标题影响了正文");
+        assert(after.images.length === 3, "只改标题丢失照片");
+        await updateStory(first, { content: "新的正文" });
+        after = await getTree(first);
+        assert(after.content === "新的正文" && after.images.length === 3, "只改正文未保留照片");
+        await updateStory(first, { occurredAt: "2021-09-09" });
+        after = await getTree(first);
+        assert(after.occurredAt === "2021-09-09" && after.images.length === 3, "改日期未保留照片");
+        assert(after.createdAt === before.createdAt, "种树时间被修改");
+      });
+
+      await test("保留图片并修改文字、更换图片、移除单张图片", async () => {
+        const before = await getTree(first);
+        const nextImages = [blob("FFF"), before.images[2], blob("GGG")];
+        await updateStory(first, { title: "图文并改", content: "图也在", images: nextImages });
+        let after = await getTree(first);
+        assert(after.images.length === 3, "图文并改后图片数量错误");
+        assert(await textOf(after.images[1].blob) === "CCC".repeat(32), "原图片未保留");
+        const replaced = [blob("HHH"), blob("III")];
+        await updateStory(first, { images: replaced });
+        after = await getTree(first);
+        assert(after.images.length === 2 && await textOf(after.images[0].blob) === "HHH".repeat(32), "更换图片失败");
+        await updateStory(first, { images: [after.images[0]] });
+        after = await getTree(first);
+        assert(after.images.length === 1 && await textOf(after.images[0].blob) === "HHH".repeat(32), "移除单张图片失败");
+        assert(after.createdAt === before.createdAt, "图片编辑改变了种树时间");
+        assert((await getPersonalStory(first)).images.length === 1, "刷新故事视图后图片数量错误");
+      });
+
+      await test("旧版单图记录自动迁移，编辑文字不会丢失原图", async () => {
+        if (!(await canStoreBlob())) {
+          skipped += 1;
+          results.lastElementChild.textContent = "SKIP 旧版单图迁移（当前浏览器无法直接写入 Blob 夹具）";
+          return;
+        }
+        await rawPut({ ...base(), id: second, image: blob("OLD") });
+        let story = await getPersonalStory(second);
+        assert(story.images.length === 1 && await textOf(story.images[0].blob) === "OLD".repeat(32), "旧图未迁移");
+        await updateStory(second, { title: "旧记忆改标题" });
+        const record = await getTree(second);
+        assert(record.title === "旧记忆改标题", "旧记录标题未更新");
+        assert(record.images?.length === 1 && await textOf(record.images[0].blob) === "OLD".repeat(32), "编辑旧记录丢失原图");
+        story = await getPersonalStory(second);
+        assert(story.image instanceof Blob && story.images.length === 1, "旧记录故事视图异常");
+      });
+
+      await test("容量与数量限制拒绝写入且不破坏原记忆", async () => {
+        const before = await getTree(first);
+        let rejected = false;
+        try {
+          await updateStory(first, { images: Array.from({ length: imageLimits.count + 1 }, () => blob("X")) });
+        } catch (error) {
+          rejected = error instanceof RangeError;
+        }
+        assert(rejected, "超过数量限制仍写入");
+        rejected = false;
+        try {
+          await updateStory(first, { images: [new Blob([new Uint8Array(imageLimits.bytes + 1)], { type: "image/png" })] });
+        } catch (error) {
+          rejected = error instanceof RangeError;
+        }
+        assert(rejected, "超过单张限制仍写入");
+        const after = await getTree(first);
+        assert(JSON.stringify(after.images.map(entry => entry.id)) === JSON.stringify(before.images.map(entry => entry.id)), "失败后原记忆被改动");
+      });
+
+      await test("IndexedDB 写入中断时保留原记录", async () => {
+        const failureId = prefix + "failure";
+        await saveTree({ ...base(), id: failureId, images: [blob("SAFE")] });
+        const before = await getTree(failureId);
+        const put = IDBObjectStore.prototype.put;
+        IDBObjectStore.prototype.put = () => { throw new DOMException("模拟写入失败", "QuotaExceededError"); };
+        let error;
+        try {
+          await updateStory(failureId, { title: "不应落盘" });
+        } catch (caught) {
+          error = caught;
+        } finally {
+          IDBObjectStore.prototype.put = put;
+        }
+        assert(error?.name === "QuotaExceededError", "未抛出存储错误");
+        const after = await getTree(failureId);
+        assert(after.title === before.title && after.images.length === 1, "写失败后原记忆被改动");
+        await deleteTree(failureId);
+      });
+
+      await test("图片选择器支持多选、独立删除与顺序调整", async () => {
+        const picker = bindImagePicker(document.getElementById("picker"));
+        const source = await fetch("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pJ8AAAAASUVORK5CYII=").then(response => response.blob());
+        if (typeof DataTransfer === "undefined") {
+          skipped += 1;
+          results.lastElementChild.textContent = "SKIP 图片选择器缺少 DataTransfer";
+          return;
+        }
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([source], "a.png", { type: "image/png" }));
+        transfer.items.add(new File([source], "b.png", { type: "image/png" }));
+        const input = document.querySelector("#picker input");
+        input.files = transfer.files;
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+        await new Promise(resolve => setTimeout(resolve, 250));
+        assert(picker.images.length === 2, "多选后不是两张照片");
+        const beforeIds = picker.images.map(entry => entry.id);
+        document.querySelector('#picker [data-image-action="after"]').click();
+        const afterIds = picker.images.map(entry => entry.id);
+        assert(afterIds[0] === beforeIds[1] && afterIds[1] === beforeIds[0], "顺序调整失败");
+        document.querySelector('#picker [data-image-action="remove"]').click();
+        assert(picker.images.length === 1, "单独删除失败");
+        picker.reset([]);
+      });
+
+      await test("超大图片不会写入，也不影响文字记忆", async () => {
+        const before = await getTree(first);
+        let rejected = false;
+        try {
+          await saveTree({ ...base(), id: large, images: [new Blob([new Uint8Array(imageLimits.totalBytes + 1)], { type: "image/png" })] });
+        } catch (error) {
+          rejected = error instanceof RangeError;
+        }
+        assert(rejected, "超出总容量仍写入");
+        assert((await getTree(first)).title === before.title, "其他记忆被影响");
+      });
+      await test("编辑时重置图片选择器不重复处理原图", async () => {
+        const original = blob("KEEP");
+        const picker = bindImagePicker(document.getElementById("picker"));
+        picker.reset([{ id: "keep", blob: original, type: "image/png", prepared: true }]);
+        assert(picker.images.length === 1 && picker.images[0].blob === original, "原图被重新处理或复制");
+        picker.reset([]);
+      });
+
+      await test("IndexedDB 存储 ArrayBuffer 而不是 Blob，读取时还原", async () => {
+        const treeId = prefix + "bytes";
+        const original = blob("BYTES");
+        await saveTree({ ...base(), id: treeId, images: [{ id: "one", blob: original, type: "image/png" }] });
+        const raw = await rawTree(treeId);
+        assert(raw.images.length === 1 && raw.images[0].data instanceof ArrayBuffer, "未以字节形式存储");
+        assert(raw.images[0].blob === undefined, "仍直接存储 Blob");
+        const story = await getPersonalStory(treeId);
+        assert(story.images[0].blob instanceof Blob, "读取时未还原 Blob");
+        assert(await textOf(story.images[0].blob) === "BYTES".repeat(32), "还原后的数据错误");
+        await deleteTree(treeId);
+      });
+
+      await test("完整图片查看器可打开、切换并关闭", async () => {
+        const images = [blob("V1"), blob("V2"), blob("V3")].map((item, index) => ({ id: "v" + index, blob: item, type: "image/png" }));
+        openImageViewer(images, 0);
+        const root = document.querySelector(".mfp-image-viewer");
+        assert(root && root.open, "查看器未打开");
+        assert(root.querySelector(".mfp-viewer-counter").textContent === "1 / 3", "计数错误");
+        root.querySelector(".mfp-viewer-next").click();
+        assert(root.querySelector(".mfp-viewer-counter").textContent === "2 / 3", "下一张失败");
+        root.querySelector(".mfp-viewer-prev").click();
+        assert(root.querySelector(".mfp-viewer-counter").textContent === "1 / 3", "上一张失败");
+        root.querySelector(".mfp-viewer-close").click();
+        assert(!root.open, "查看器未关闭");
+      });
+
+      await test("删除记忆后原始记录与图片数据一并清理", async () => {
+        const treeId = prefix + "delete";
+        await saveTree({ ...base(), id: treeId, images: [blob("DEL")] });
+        assert((await rawTree(treeId))?.images?.length === 1, "图片未写入");
+        await deleteTree(treeId);
+        assert((await rawTree(treeId)) === undefined, "删除后旧记录仍存在");
+        assert((await getPersonalStory(treeId)) === undefined, "删除后仍可读取故事");
+      });
+
+      await test("超大 JPEG 缩小到 2048px 并生成缩略图", async () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 3000;
+        canvas.height = 2250;
+        const context = canvas.getContext("2d");
+        context.fillStyle = "#c86";
+        context.fillRect(0, 0, 3000, 2250);
+        const original = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.92));
+        const result = await prepareImage(new File([original], "big.jpg", { type: "image/jpeg" }));
+        assert(result.entry?.prepared === true, "大图未被优化");
+        assert(result.entry.blob.size < original.size, "优化后体积没有减小");
+        assert(result.entry.thumb instanceof Blob && result.entry.thumb.size > 0, "未生成缩略图");
+        const bitmap = await createImageBitmap(result.entry.blob);
+        const thumbBitmap = await createImageBitmap(result.entry.thumb);
+        assert(Math.max(bitmap.width, bitmap.height) <= 2048, "长边仍超过 2048");
+        assert(Math.max(thumbBitmap.width, thumbBitmap.height) <= 400, "缩略图过大");
+        bitmap.close();
+        thumbBitmap.close();
+      });
+
+      await test("GIF 不经过 Canvas 转换，动画原样保留", async () => {
+        const file = new File([new Uint8Array([1, 2, 3, 4])], "a.gif", { type: "image/gif" });
+        const result = await prepareImage(file);
+        assert(result.entry?.blob === file, "GIF 被重新编码");
+        assert(result.entry.thumb === undefined, "GIF 不应使用 Canvas 缩略图");
+      });
+
+      await test("PNG 透明背景以 PNG 保留", async () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 1200;
+        canvas.height = 900;
+        const context = canvas.getContext("2d");
+        context.clearRect(0, 0, 1200, 900);
+        context.fillStyle = "rgba(200, 60, 80, 0.7)";
+        context.fillRect(100, 100, 600, 500);
+        const original = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+        const result = await prepareImage(new File([original], "alpha.png", { type: "image/png" }));
+        assert(result.entry?.blob.type === "image/png", "PNG 透明图被转换为不透明格式");
+      });
+
+      await test("HEIC 图片给出明确提示", async () => {
+        const result = await prepareImage(new File([new Uint8Array([1, 2, 3])], "photo.heic", { type: "image/heic" }));
+        assert(typeof result.error === "string" && result.error.includes("HEIC"), "HEIC 未给出明确提示");
+      });
+
+      await test("纯文字草稿不重复写入图片记录", async () => {
+        const treeId = prefix + "draft-reuse";
+        const image = blob("REUSE");
+        await saveDraft({ treeId, title: "第一版", content: "正文", occurredAt: null,
+          images: [image], imageKey: "one", appearanceSeed: 9 }, { imagesChanged: true });
+        const firstImage = await rawDraft("current-images");
+        await new Promise(resolve => setTimeout(resolve, 10));
+        await saveDraft({ treeId, title: "第二版", content: "正文", occurredAt: null,
+          images: [], imageKey: "one", appearanceSeed: 9 });
+        const secondImage = await rawDraft("current-images");
+        const text = await rawDraft("current");
+        assert(firstImage?.updatedAt === secondImage?.updatedAt, "文字编辑改写了图片记录");
+        assert(text.title === "第二版" && text.updatedAt > firstImage.updatedAt, "文字草稿未更新");
+        assert(secondImage.images.length === 1, "图片记录丢失");
+      });
+    } finally {
+      await test("清理测试数据", async () => {
+        await deleteTree(first);
+        await deleteTree(second);
+        await deleteTree(large);
+      });
+    }
+
+    summary.textContent = `通过 ${passed}，失败 ${failed}，跳过 ${skipped}`;
+    document.documentElement.dataset.testStatus = failed ? "fail" : "pass";
+    window.__testResults = { passed, failed, skipped };
+  </script>
+</body>
+</html>

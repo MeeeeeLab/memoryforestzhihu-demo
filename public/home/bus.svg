@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 328">
+<defs>
+ <linearGradient id="sky" y2="1"><stop stop-color="#334d48"/><stop offset="1" stop-color="#b47f57"/></linearGradient>
+ <linearGradient id="road" y2="1"><stop stop-color="#38443a"/><stop offset="1" stop-color="#17241e"/></linearGradient>
+ <linearGradient id="bus" x2="0" y2="1"><stop stop-color="#e5c88c"/><stop offset="1" stop-color="#a77d4c"/></linearGradient>
+</defs>
+<rect width="600" height="328" fill="url(#sky)"/>
+<circle cx="455" cy="86" r="45" fill="#e9c68d" opacity=".55"/>
+<path d="M0 190 Q120 135 245 190 T600 170 V328 H0Z" fill="#273a30"/>
+<g fill="#192a23" opacity=".8"><path d="M35 225 65 70 95 225Z"/><path d="M10 137 Q65 30 120 137Z"/><path d="M470 220 500 52 530 220Z"/><path d="M440 124 Q500 15 560 124Z"/></g>
+<path d="M0 248 Q200 225 600 248 V328 H0Z" fill="url(#road)"/>
+<path d="M0 286 Q250 267 600 285" stroke="#d7c18e" stroke-width="3" stroke-dasharray="30 24" opacity=".55"/>
+<g transform="translate(130 135)">
+ <path d="M12 25 Q18 0 50 0 H270 Q295 0 302 28 L310 111 H0Z" fill="url(#bus)" stroke="#503f2b" stroke-width="5"/>
+ <path d="M32 20 H268 Q282 20 286 38 L290 69 H20Z" fill="#263d3a"/>
+ <path d="M88 21 V69 M156 21 V69 M224 21 V69" stroke="#d9bd83" stroke-width="4" opacity=".7"/>
+ <path d="M8 78 H300" stroke="#725638" stroke-width="5"/>
+ <rect x="18" y="84" width="275" height="15" rx="5" fill="#b58a55"/>
+ <circle cx="62" cy="111" r="21" fill="#18251f" stroke="#a68a60" stroke-width="6"/>
+ <circle cx="250" cy="111" r="21" fill="#18251f" stroke="#a68a60" stroke-width="6"/>
+ <circle cx="296" cy="77" r="6" fill="#f5dca2"/>
+</g>
+<g fill="#e7c78b" opacity=".7"><circle cx="80" cy="240" r="2"/><circle cx="410" cy="225" r="2.5"/><circle cx="535" cy="268" r="2"/></g>
+</svg>

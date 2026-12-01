@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 578" role="img" aria-label="A golden linden leaf">
+<defs>
+  <linearGradient id="leaf" x1=".12" y1=".08" x2=".86" y2=".92"><stop stop-color="#f0d47d"/><stop offset=".35" stop-color="#d9b95f"/><stop offset=".72" stop-color="#b88b3d"/><stop offset="1" stop-color="#7e6531"/></linearGradient>
+  <linearGradient id="shine" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff1b3" stop-opacity=".75"/><stop offset=".48" stop-color="#fff1b3" stop-opacity=".06"/><stop offset="1" stop-color="#66471d" stop-opacity=".2"/></linearGradient>
+  <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur stdDeviation="8"/></filter>
+  <clipPath id="shape"><path d="M242 24 C286 57 353 72 405 147 C457 222 442 315 380 390 C330 451 277 507 241 552 C201 511 136 461 82 397 C24 328 17 235 62 158 C105 84 183 54 242 24Z"/></clipPath>
+</defs>
+<path d="M242 31 C286 64 353 79 405 154 C457 229 442 322 380 397 C330 458 277 514 241 559 C201 518 136 468 82 404 C24 335 17 242 62 165 C105 91 183 61 242 31Z" fill="#07140f" opacity=".34" filter="url(#shadow)"/>
+<path d="M242 24 C286 57 353 72 405 147 C457 222 442 315 380 390 C330 451 277 507 241 552 C201 511 136 461 82 397 C24 328 17 235 62 158 C105 84 183 54 242 24Z" fill="url(#leaf)" stroke="#80632d" stroke-width="4"/>
+<g clip-path="url(#shape)">
+  <path d="M242 24 Q228 260 241 552" fill="none" stroke="#87652d" stroke-width="7" opacity=".72"/>
+  <path d="M242 130 Q174 102 90 132 M239 178 Q163 157 51 205 M239 235 Q158 224 36 275 M240 294 Q155 301 52 351 M240 357 Q171 382 102 435 M245 135 Q310 100 387 140 M243 190 Q321 165 429 211 M242 246 Q329 237 444 281 M241 306 Q325 317 414 366 M241 365 Q307 399 357 444" fill="none" stroke="#80602b" stroke-width="3" opacity=".58"/>
+  <path d="M242 130 Q174 102 90 132 M239 178 Q163 157 51 205 M239 235 Q158 224 36 275 M240 294 Q155 301 52 351 M240 357 Q171 382 102 435 M245 135 Q310 100 387 140 M243 190 Q321 165 429 211 M242 246 Q329 237 444 281 M241 306 Q325 317 414 366 M241 365 Q307 399 357 444" fill="none" stroke="#f6df9a" stroke-width="1.2" opacity=".6"/>
+  <path d="M242 24 C286 57 353 72 405 147 C457 222 442 315 380 390 C330 451 277 507 241 552 C201 511 136 461 82 397 C24 328 17 235 62 158 C105 84 183 54 242 24Z" fill="url(#shine)"/>
+  <g fill="#fff0b1" opacity=".28"><circle cx="132" cy="174" r="3"/><circle cx="350" cy="222" r="4"/><circle cx="162" cy="345" r="2.5"/><circle cx="320" cy="390" r="3"/></g>
+</g>
+<path d="M241 548 Q229 566 214 575 Q196 588 188 576" fill="none" stroke="#9b6031" stroke-width="9" stroke-linecap="round"/>
+<path d="M242 32 Q247 90 242 145" fill="none" stroke="#fff1b2" stroke-width="2" opacity=".5"/>
+</svg>

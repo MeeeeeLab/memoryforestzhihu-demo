@@ -1,0 +1,28 @@
+{
+  "name": "memory-forest-demo",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "predev": "node scripts/prepare-forest-preview.mjs",
+    "dev": "next dev",
+    "prebuild": "node scripts/prepare-forest-preview.mjs",
+    "build": "next build",
+    "postbuild": "node scripts/prepare-standalone.mjs",
+    "start": "node .next/standalone/server.js",
+    "typecheck": "tsc --noEmit",
+    "test:memory-cues": "node --experimental-strip-types --test tests/memory-cues.test.mjs"
+  },
+  "dependencies": {
+    "next": "16.4.6",
+    "react": "19.2.9",
+    "react-dom": "19.2.9"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "typescript": "^5.9.3"
+  }
+}

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>MF-008 演示数据测试</title>
+<h1>演示数据测试</h1>
+<pre id="results" role="status">运行中</pre>
+<script type="module">
+  import { createForest } from "../src/scripts/demo-data.js";
+  import {
+    deleteTree, getPersonalForest, getPersonalStory, getPresetForest, getTree, saveTree, updateStory,
+  } from "../src/scripts/tree-store.js";
+
+  const results = document.getElementById("results");
+  const lines = [];
+  let failures = 0;
+  const prefix = "mf008-test-" + crypto.getRandomValues(new Uint32Array(1))[0];
+  const [firstId, secondId] = [prefix + '-"回忆"', prefix + "-second"];
+  const data = { position: { x: 180, y: 600 }, appearanceSeed: 123 };
+
+  function assert(condition) {
+    if (!condition) throw new Error("结果与预期不同");
+  }
+
+  async function test(name, run) {
+    try {
+      await run();
+      lines.push("通过 " + name);
+    } catch (error) {
+      failures++;
+      lines.push("失败 " + name + " · " + error.message);
+    }
+  }
+
+  async function expectFailure(run, name) {
+    try {
+      await run();
+    } catch (error) {
+      assert(error.name === name);
+      return;
+    }
+    throw new Error("预期操作失败");
+  }
+
+  try {
+    await test("四棵预设树有对应故事，每次读取互相隔离", () => {
+      const preset = getPresetForest();
+      const baseline = JSON.stringify(preset);
+      assert(preset.trees.length === 4 && Object.keys(preset.stories).length === 4);
+      for (const tree of preset.trees) {
+        const story = preset.stories[tree.id];
+        assert(tree.source === "preset" && story.id === tree.storyId && story.treeId === tree.id);
+        assert(story.title.length > 0 && story.body.length === 3);
+      }
+      preset.stories.t1.body[0] = "修改本次返回的数据";
+      preset.trees[0].x = 0;
+      preset.links.pop();
+      assert(JSON.stringify(getPresetForest()) === baseline);
+    });
+
+    await test("关系只保留有效的原树与回应树", () => {
+      const preset = getPresetForest();
+      const [response] = preset.links;
+      assert(response.from === "t1" && response.to === "t3");
+      const { links } = createForest(preset.trees, Object.values(preset.stories).filter(story => story.treeId !== "t2"), [
+        response,
+        { id: "self", from: "t1", to: "t1" },
+        { id: "missing-tree", from: "t1", to: "missing" },
+        { id: "missing-story", from: "t1", to: "t2" },
+        { id: "duplicate", from: "t3", to: "t1" },
+      ]);
+      assert(links.length === 1 && links[0] === response);
+    });
+
+    await test("真实 IndexedDB 新增、按树查找及私人数据隔离", async () => {
+      const baseline = JSON.stringify(getPresetForest());
+      await saveTree({ ...data, id: firstId, title: "河边", content: "水很安静。", occurredAt: "2008-07-12" });
+      await saveTree({ ...data, id: secondId, title: "屋檐", content: "屋檐下听雨。" });
+      const view = await getPersonalForest();
+      const tree = view.trees.find(tree => tree.recordId === firstId);
+      const record = await getTree(firstId);
+      const story = await getPersonalStory(firstId);
+      assert(record.isPrivate && tree.source === "private" && tree.storyId === story.id);
+      assert(tree.x === 180 && tree.y === 600 && tree.seed === 123 && /^p_[a-f0-9_]+$/.test(tree.id));
+      assert(view.stories[tree.id].body[0] === "水很安静。" && story.occurredAt === "2008-07-12");
+      assert(story.createdAt === record.createdAt && story.createdAt !== story.occurredAt);
+      assert(JSON.stringify(getPresetForest()) === baseline);
+    });
+
+    await test("编辑、缺失记录与删除互相隔离，渲染 ID 保持稳定", async () => {
+      const before = await getTree(firstId);
+      const other = await getTree(secondId);
+      const initial = await getPersonalForest();
+      const stable = initial.trees.find(tree => tree.recordId === secondId);
+      await updateStory(firstId, { title: "河岸", content: "水声很轻。" });
+      const changed = await getTree(firstId);
+      assert(changed.title === "河岸" && changed.content === "水声很轻。");
+      assert(changed.createdAt === before.createdAt && changed.occurredAt === before.occurredAt);
+      assert(await updateStory(prefix + "-missing", { title: "不存在" }) === undefined);
+      await deleteTree(firstId);
+      assert(await getPersonalStory(firstId) === undefined);
+      assert(JSON.stringify(await getTree(secondId)) === JSON.stringify(other));
+      assert((await getPersonalForest()).trees.find(tree => tree.recordId === secondId).id === stable.id);
+    });
+
+    await test("数据库读取拒绝可恢复，公共样例可继续读取", async () => {
+      const open = IDBFactory.prototype.open;
+      IDBFactory.prototype.open = () => { throw new DOMException("测试读失败", "SecurityError"); };
+      try {
+        await expectFailure(getPersonalForest, "SecurityError");
+        assert(getPresetForest().trees.length === 4);
+      } finally {
+        IDBFactory.prototype.open = open;
+      }
+      assert((await getPersonalStory(secondId)).title === "屋檐");
+    });
+
+    await test("写入失败保留原记录，拒绝将本地记忆设为公开", async () => {
+      const put = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = () => { throw new DOMException("测试写失败", "QuotaExceededError"); };
+      try {
+        await expectFailure(() => updateStory(secondId, { title: "不应落盘" }), "QuotaExceededError");
+      } finally {
+        IDBObjectStore.prototype.put = put;
+      }
+      await expectFailure(() => saveTree({ id: secondId, isPrivate: false }), "TypeError");
+      const original = await getTree(secondId);
+      assert(original.title === "屋檐" && original.isPrivate);
+    });
+  } finally {
+    await test("清理测试私有记录", async () => {
+      await deleteTree(firstId);
+      await deleteTree(secondId);
+      assert(await getTree(firstId) === undefined && await getTree(secondId) === undefined);
+    });
+    results.textContent = lines.join("\n");
+    results.dataset.failures = String(failures);
+  }
+</script>
+</html>

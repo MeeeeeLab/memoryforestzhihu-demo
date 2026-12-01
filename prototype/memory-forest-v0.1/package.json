@@ -1,0 +1,23 @@
+{
+  "name": "memory-forest-prototype",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Memory Forest v0.1 — 公共森林首页移动端视觉原型（SVG + DOM，零运行时依赖）",
+  "keywords": [
+    "memory-forest",
+    "prototype",
+    "svg",
+    "mobile-first"
+  ],
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "npx --yes serve . -l 5173",
+    "dev": "npx --yes serve . -l 5173",
+    "serve:python": "python3 -m http.server 5173 --bind 127.0.0.1"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

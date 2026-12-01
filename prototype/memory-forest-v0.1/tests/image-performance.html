@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>图片处理性能基准</title>
+</head>
+<body>
+  <h1>图片处理性能基准</h1>
+  <section id="picker">
+    <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+    <div data-image-gallery></div>
+    <button type="button" data-image-clear>清空</button>
+    <p role="status"></p>
+  </section>
+  <pre id="out">等待选择文件</pre>
+  <script type="module">
+    import { bindImagePicker, showMemoryImages } from "../src/scripts/memory-image.js";
+    import { deleteTree, getAllTrees, getPersonalStory, saveDraft, saveTree } from "../src/scripts/tree-store.js";
+
+    const input = document.querySelector("#picker input");
+    const out = document.getElementById("out");
+    const renderTarget = document.createElement("div");
+    document.body.append(renderTarget);
+    const picker = bindImagePicker(document.getElementById("picker"));
+    let startedAt = 0;
+
+    input.addEventListener("change", () => { startedAt = performance.now(); }, true);
+
+    const wait = predicate => new Promise(resolve => {
+      const timer = setInterval(() => {
+        if (!predicate()) return;
+        clearInterval(timer);
+        resolve();
+      }, 20);
+    });
+
+    input.addEventListener("change", async () => {
+      const expected = window.__expectedCount;
+      if (!expected) return;
+      try {
+        await wait(() => !picker.loading && picker.images.length === expected);
+        const readyAt = performance.now();
+        const images = picker.images;
+        const bytes = images.reduce((sum, entry) => sum + (entry.blob?.size ?? 0), 0);
+        const thumbs = images.reduce((sum, entry) => sum + (entry.thumb?.size ?? 0), 0);
+        const treeId = "perf-" + Date.now();
+
+        await saveDraft({ treeId, title: "基准", content: "基准正文", occurredAt: "2020-01-01",
+          images, imageKey: images.map(entry => entry.id).join(","), appearanceSeed: 42 },
+          { imagesChanged: true });
+        const draftAt = performance.now();
+
+        await saveTree({ id: treeId, title: "基准", content: "基准正文", occurredAt: "2020-01-01",
+          position: { x: 180, y: 600 }, appearanceSeed: 42, isPrivate: true, images },
+          { completeDraft: true });
+        const savedAt = performance.now();
+
+        const story = await getPersonalStory(treeId);
+        const readAt = performance.now();
+
+        const renderStart = performance.now();
+        const cleanup = showMemoryImages(renderTarget, story?.images ?? images);
+        await Promise.all(Array.from(renderTarget.querySelectorAll("img"), image => image.decode().catch(() => {})));
+        const renderMs = Math.round(performance.now() - renderStart);
+        cleanup();
+
+        const repeatStart = performance.now();
+        for (let index = 0; index < 10; index += 1) {
+          await saveDraft({ treeId: treeId + "-repeat", title: "基准" + index, content: "正文", occurredAt: "2020-01-01",
+            images, appearanceSeed: 42 });
+        }
+        const repeatDraftMs = Math.round(performance.now() - repeatStart);
+
+        const allStart = performance.now();
+        await getAllTrees();
+        const readAllMs = Math.round(performance.now() - allStart);
+        await deleteTree(treeId);
+
+        window.__benchResult = {
+          count: images.length,
+          sourceBytes: bytes,
+          thumbBytes: thumbs,
+          selectionMs: Math.round(readyAt - startedAt),
+          draftMs: Math.round(draftAt - readyAt),
+          treeMs: Math.round(savedAt - draftAt),
+          readMs: Math.round(readAt - savedAt),
+          renderMs,
+          repeatDraftMs,
+          readAllMs,
+          totalMs: Math.round(readAt - startedAt),
+          heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1024 / 1024) : null,
+          readCount: story?.images?.length ?? 0,
+          status: document.querySelector("#picker [role=status]")?.textContent ?? "",
+        };
+        out.textContent = JSON.stringify(window.__benchResult, null, 2);
+      } catch (error) {
+        window.__benchResult = { error: String(error?.stack ?? error) };
+        out.textContent = window.__benchResult.error;
+      }
+    });
+  </script>
+</body>
+</html>

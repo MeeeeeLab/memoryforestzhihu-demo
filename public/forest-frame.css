@@ -1,0 +1,30 @@
+/* The app provides the surrounding navigation and presentation. */
+html,
+body {
+  background: #101b15;
+}
+
+body,
+#mf-public-forest {
+  display: block;
+  min-height: 0;
+  padding: 0;
+}
+
+#mf-public-forest :is(.mfp-harness, .mfp-caption, .mfp-clock, .mfp-homebar) {
+  display: none;
+}
+
+#mf-public-forest .mfp-phone {
+  width: 100%;
+  /* The frame owns the aspect ratio. Give its scene a concrete block size. */
+  height: 100vh;
+  height: 100dvh;
+  aspect-ratio: auto;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+#mf-public-forest .mfp-chrome-top {
+  top: 20px;
+}

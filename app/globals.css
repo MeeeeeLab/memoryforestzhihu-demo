@@ -1,0 +1,207 @@
+:root {
+  color-scheme: dark;
+  --forest: #101b15;
+  --ink: #f5ead3;
+  --quiet: #ded5c0;
+  --gold: #e6bf83;
+  --forest-art: url("/forest-preview/src/art/woodland.svg");
+  font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--forest);
+  color: var(--ink);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+a:focus-visible,
+.forest-welcome button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+}
+
+.site-header {
+  min-height: calc(64px + env(safe-area-inset-top));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: env(safe-area-inset-top);
+  padding-inline: clamp(14px, 4vw, 56px);
+  border-bottom: 1px solid #e6bf832b;
+}
+
+.wordmark {
+  color: var(--gold);
+  font-family: "Songti SC", "Noto Serif CJK SC", serif;
+  font-size: clamp(1rem, 4vw, 1.25rem);
+  letter-spacing: .08em;
+  white-space: nowrap;
+}
+
+.site-header nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(2px, 1vw, 20px);
+}
+
+.site-header nav a {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding-inline: clamp(3px, 1.2vw, 12px);
+  border-radius: 999px;
+  color: var(--quiet);
+  font-size: clamp(.82rem, 3vw, .94rem);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.site-header nav a:is(:hover, [aria-current="page"]) {
+  color: var(--gold);
+  background-color: #b1c39b14;
+}
+
+.forest-welcome h2 {
+  margin: 0;
+  font-family: "Songti SC", "Noto Serif CJK SC", serif;
+  font-weight: 500;
+  letter-spacing: .14em;
+}
+
+.forest-welcome {
+  width: min(36rem, calc(100% - 1.5rem));
+  min-height: min(33rem, calc(100dvh - 1.5rem));
+  max-height: calc(100dvh - 1.5rem);
+  padding: 0;
+  border: 1px solid #e6bf8359;
+  border-radius: 18px;
+  background:
+    linear-gradient(0deg, var(--forest) 12%, #101b15d9 42%, #101b1500 90%),
+    var(--forest-art) 58% center / cover,
+    var(--forest);
+  color: var(--ink);
+  box-shadow: 0 1.25rem 4rem #070e09a8;
+}
+
+.forest-welcome[open] {
+  display: grid;
+  align-content: end;
+}
+
+.forest-welcome::backdrop {
+  background: #0a140de0;
+  backdrop-filter: blur(5px);
+}
+
+body:has(.forest-welcome[open]) {
+  overflow: hidden;
+}
+
+.welcome-content {
+  padding: clamp(1.25rem, 6vw, 2.75rem);
+}
+
+.forest-welcome h2 {
+  margin-bottom: 1rem;
+  color: var(--gold);
+  font-size: clamp(2rem, 8vw, 3rem);
+}
+
+.forest-welcome p {
+  margin: .3rem 0 0;
+  color: var(--quiet);
+  font-size: clamp(.96rem, 3.9vw, 1.1rem);
+  line-height: 1.65;
+}
+
+.forest-welcome button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+  min-height: 48px;
+  width: 100%;
+  margin-top: 1.5rem;
+  padding: .5rem 1.25rem;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  background: #192a1e;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.forest-welcome button:hover {
+  background: #293d2c;
+}
+
+@media (min-width: 640px) {
+  .forest-welcome button {
+    width: auto;
+  }
+}
+
+.forest-stage {
+  display: grid;
+  justify-items: center;
+  background: radial-gradient(ellipse at top, #233527, var(--forest) 70%);
+}
+
+.forest-frame {
+  display: block;
+  width: min(100%, 390px);
+  aspect-ratio: 390 / 844;
+  border: 0;
+}
+
+@media (max-width: 700px) {
+  body:has(.forest-frame--writing) {
+    overflow: hidden;
+  }
+
+  body:has(.forest-frame--writing) .site-header {
+    visibility: hidden;
+  }
+
+  .forest-frame.forest-frame--writing {
+    position: fixed;
+    z-index: 10;
+    top: calc(var(--composer-top, 0px) + env(safe-area-inset-top));
+    left: calc(var(--composer-left, 0px) + env(safe-area-inset-left));
+    width: calc(var(--composer-width, 100%) - env(safe-area-inset-left) - env(safe-area-inset-right));
+    height: calc(var(--composer-height, 100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    aspect-ratio: auto;
+    border-radius: 0;
+  }
+}
+
+@media (min-width: 640px) {
+  .forest-stage {
+    padding-block: 1.5rem;
+  }
+
+  .forest-frame {
+    border-radius: 20px;
+    box-shadow: 0 1.25rem 3rem #050d088c;
+  }
+}
+
+
+@media (prefers-reduced-motion: no-preference) {
+  .site-header:has(a[href="/forest"][aria-current="page"]) + .forest-stage {
+    animation: enter-clearing .36s cubic-bezier(.22,1,.36,1) backwards;
+  }
+  @keyframes enter-clearing {
+    from { opacity: .35; transform: translateY(4px); }
+  }
+}

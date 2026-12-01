@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>MF-009 公共森林阅读回归</title>
+<h1>公共森林阅读回归</h1>
+<pre id="result" role="status">运行中</pre>
+<script type="module">
+  const result = document.getElementById("result");
+  const frame = document.createElement("iframe");
+  frame.title = "公共森林测试";
+  frame.width = 375;
+  frame.height = 812;
+  frame.src = "../index.html";
+
+  function assert(condition, message) {
+    if (!condition) throw new Error(message);
+  }
+
+  frame.addEventListener("load", () => {
+    const doc = frame.contentDocument;
+    const pick = selector => doc.querySelector(selector);
+    const title = () => pick("#mfpSheetTitle").textContent;
+    const active = () => pick(".mfp-tree.is-active")?.dataset.tree;
+    const tag = pick("#mfpTag");
+    try {
+      pick("[data-pick=t1]").click();
+      const originalPosition = tag.style.cssText;
+      tag.click();
+      assert(title() === "外婆家的那口井", "未打开原始故事");
+      assert(pick("#mfpHits").inert && pick("#mfpDock").inert, "背景控件可获得焦点");
+      pick(".mfp-related-story").click();
+      assert(title() === "井台边洗头发的那个下午" && active() === "t3", "未打开回应故事");
+      pick(".mfp-related-story").click();
+      assert(title() === "外婆家的那口井", "未沿关系返回原始故事");
+      pick(".mfp-related-story").click();
+      pick("#mfpClose").click();
+      assert(active() === "t1" && pick(".mfp-rel").classList.contains("is-lit"), "未恢复入口树及关系线");
+      assert(doc.activeElement === tag && tag.style.cssText === originalPosition, "未恢复树签焦点及位置");
+      assert(!pick("#mfpHits").inert && !pick("#mfpDock").inert, "森林控件仍被禁用");
+      pick("[data-pick=t2]").click();
+      tag.click();
+      assert(title() === "晒谷场的傍晚" && !pick(".mfp-related-story"), "独立故事出现了关联入口");
+      result.textContent = "通过：双向阅读、返回入口树、树签焦点和位置、独立故事";
+    } catch (error) {
+      result.textContent = "失败：" + error.message;
+    }
+  }, { once: true });
+  document.body.append(frame);
+</script>
+</html>

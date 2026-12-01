@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>MF-006 树冠摘录测试</title>
+<link rel="stylesheet" href="../src/styles/forest.css">
+<h1>树冠摘录测试</h1>
+<pre id="results" role="status">运行中</pre>
+<script type="module">
+  import { bindCanopy, extractLeafExcerpts } from "../src/scripts/leaf-writing.js";
+
+  const results = document.getElementById("results");
+  const lines = [];
+  let failures = 0;
+  function test(name, assertion) {
+    try {
+      if (!assertion()) throw new Error("结果与预期不同");
+      lines.push(`通过 ${name}`);
+    } catch (error) {
+      failures++;
+      lines.push(`失败 ${name} · ${error.message}`);
+    }
+  }
+  function equals(actual, expected) {
+    return JSON.stringify(actual) === JSON.stringify(expected);
+  }
+
+  test("标点隔开的中文短语按顺序保留", () =>
+    equals(extractLeafExcerpts("「河岸，蒲扇、晚风。」").fragments, ["河岸", "蒲扇", "晚风"]));
+
+  test("长中文重接相邻片段且依原序", () => {
+    const text = "那年夏天，我和外婆住在河岸边的老屋里。傍晚的时候，她总爱摇着蒲扇。";
+    return equals(extractLeafExcerpts(text).fragments,
+      ["那年夏天", "外婆", "河岸边", "老屋里", "傍晚", "摇着蒲扇"]);
+  });
+
+  test("完整英文单词、撇号和连字符", () => {
+    const text = "晚风 hello, don't stop; well-being supercalifragilisticexpialidocious";
+    return equals(extractLeafExcerpts(text).fragments,
+      ["晚风", "hello", "don't", "stop", "well-being", "supercalifragilisticexpialidocious"]);
+  });
+
+  test("空文本、纯标点和孤立虚词", () =>
+    ["", " \n\t ", "「……，。！？；–」", "我，她，的，呀。"].every(text =>
+      equals(extractLeafExcerpts(text), { fragments: [], overflow: false })));
+
+  test("16 个片段无容量提示，第 17 个才触发提示", () => {
+    const first = "河岸，".repeat(16);
+    const fragments = Array(16).fill("河岸");
+    return equals(extractLeafExcerpts(first + "。了"), { fragments, overflow: false })
+      && equals(extractLeafExcerpts(first + "蒲扇"), { fragments, overflow: true });
+  });
+
+  test("超长正文保留最前 16 个完整片段", () => {
+    const text = "river sunshine afternoon ".repeat(4000);
+    const expected = "river sunshine afternoon ".repeat(6).trim().split(" ").slice(0, 16);
+    return equals(extractLeafExcerpts(text), { fragments: expected, overflow: true });
+  });
+
+  test("晚风和稻田摘录避开错误拼接", () => {
+    const text = "晚风吹过来，带着稻田里刚抽穗的味道。";
+    return equals(extractLeafExcerpts(text).fragments, ["晚风", "吹过来", "稻田里", "抽穗", "味道"]);
+  });
+
+  test("厨房和院子摘录跳过主语与介词", () => {
+    const text = "妈妈在厨房里做饭，我在院子里玩。";
+    return equals(extractLeafExcerpts(text).fragments, ["妈妈", "厨房里", "做饭", "院子里"]);
+  });
+
+  await document.fonts.load('15.5px "Leaf WenKai"');
+  test("英文超宽标签保留字形并添加省略号", () => {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    const field = document.createElement("textarea");
+    const hint = document.createElement("p");
+    svg.setAttribute("viewBox", "0 -9 400 256");
+    svg.style.font = '15.5px "Leaf WenKai", serif';
+    svg.style.position = "absolute";
+    svg.style.visibility = "hidden";
+    document.body.append(svg);
+    try {
+      const longWord = "supercalifragilisticexpialidocious";
+      field.value = "hello don't well-being " + longWord;
+      bindCanopy(svg, field, hint)();
+      const labels = [...svg.querySelectorAll(".is-written text")];
+      const [hello, dont, wellbeing, longLabel] = labels;
+      const abbreviated = longLabel.textContent;
+      return equals([hello.textContent, dont.textContent, wellbeing.textContent],
+        ["hello", "don't", "well-being"])
+        && abbreviated.length > 4 && abbreviated.endsWith("…")
+        && longWord.startsWith(abbreviated.slice(0, -1))
+        && longLabel.getComputedTextLength() <= 64
+        && labels.every(label => !label.hasAttribute("textLength"))
+        && field.value.endsWith(longWord);
+    } finally {
+      svg.remove();
+    }
+  });
+
+  async function loadFallbackExtractor() {
+    const segmenter = Intl.Segmenter;
+    try {
+      Intl.Segmenter = undefined;
+      // Use a separate module instance so the normal path keeps its segmenter.
+      return (await import("../src/scripts/leaf-writing.js?fallback-test")).extractLeafExcerpts;
+    } finally {
+      Intl.Segmenter = segmenter;
+    }
+  }
+
+  const fallback = await loadFallbackExtractor();
+  test("无分词器时保留晚风和稻田的原文短语", () =>
+    equals(fallback("晚风吹过来，带着稻田里刚抽穗的味道。"), {
+      fragments: ["晚风吹过来", "带着稻田里刚抽穗的味道"], overflow: false,
+    }));
+
+  test("无分词器时保留厨房和院子的原文短语", () =>
+    equals(fallback("妈妈在厨房里做饭，我在院子里玩。"), {
+      fragments: ["妈妈在厨房里做饭", "我在院子里玩"], overflow: false,
+    }));
+
+  test("无分词器时保留中英文混排、撇号和连字符", () =>
+    equals(fallback("蒲扇 hello, don't; well-being"), {
+      fragments: ["蒲扇", "hello", "don't", "well-being"], overflow: false,
+    }));
+
+  test("无分词器时保留 16 个叶位与第 17 个片段的提示边界", () => {
+    const text = "蒲扇，".repeat(16);
+    const fragments = Array(16).fill("蒲扇");
+    return equals(fallback(text + "。了"), { fragments, overflow: false })
+      && equals(fallback(text + "门前的石阶"), { fragments, overflow: true });
+  });
+
+  test("无分词器时超长正文仍只提取前 16 个片段", () => {
+    const text = "门前的石阶，sunshine，".repeat(4000);
+    const fragments = Array.from({ length: 16 }, (_, i) => i % 2 === 0 ? "门前的石阶" : "sunshine");
+    return equals(fallback(text), { fragments, overflow: true });
+  });
+
+  results.textContent = lines.join("\n");
+  results.dataset.failures = failures;
+  if (failures) throw new Error(`${failures} 项树冠摘录测试失败`);
+</script>
+</html>
